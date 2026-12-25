@@ -1,4 +1,570 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geodesic net atlas</title><style>body{font:16px system-ui;max-width:1100px;margin:35px auto;padding:0 18px;color:#182635;background:white}button,select{font:inherit;padding:7px}canvas{width:100%;max-width:540px;border:1px solid #ddd}table{border-collapse:collapse;width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}tr[data-i]{cursor:pointer}tr[data-i]:hover{background:#eef5ff}small{color:#526477}</style><h1>Geodesic net atlas</h1><p><a href="net-gallery.html">Exact spherical, flat and hyperbolic network gallery</a> · Switch between geometric models and graph views.</p><p>Numerical theta-net exploration in curvature −1. Three lifted geodesics join x to y, Ay and By. A stationary junction has zero sum of outgoing unit tangents.</p><label>Surface <select id="surface"><option>Bolza octagon</option><option>Thrice-punctured sphere Γ(2)</option><option>Modular orbifold</option><option>Regular genus 3</option><option>Regular genus 4</option><option>Regular genus 5</option></select></label> <label>Word depth <select id="depth"><option>1</option><option selected>2</option><option>3</option></select></label> <label>Search <select id="method"><option>GCTS: cycle bounds</option><option>Naive</option></select></label> <label>Length cutoff <input id="cutoff" type="number" min="0.1" step="0.5" value="8" style="width:70px"></label> <button id="run">Compute catalogue</button> <span id="status"></span><p id="bench"></p><p><small>Finite search with one generator and one bounded word, not exhaustive in length. Rows are marked pairs, not certified inequivalent nets; repeated lengths are not geometric multiplicities. Orbifold singularities and crossings are not classified.</small></p><canvas id="cv" width="540" height="540"></canvas><p id="detail"></p><table><thead><tr><th>Pair</th><th>Total length</th><th>Edge lengths</th><th>Balance residual</th></tr></thead><tbody id="rows"></tbody></table><h2>Visual gallery</h2><p>Representative marked configurations, ordered by length; click a thumbnail to inspect.</p><div id="gallery" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px"></div><h2>Recorded experiment: depth 2, length cutoff 8</h2><p>Computed using the atlas solver and cycle-bound filter. Counts are marked pairs, not inequivalent networks. No naive runtime comparison or interval certification yet.</p><table><thead><tr><th>Genus</th><th>Candidates</th><th>Pruned</th><th>Accepted</th><th>Distinct rounded lengths (6 decimals)</th></tr></thead><tbody><tr><td>2</td><td>476</td><td>120</td><td>160</td><td>5.164238, 5.820931, 5.982548, 6.728656, 7.816359</td></tr><tr><td>3</td><td>1650</td><td>1188</td><td>228</td><td>6.290648, 7.342372, 7.482514, 7.826028</td></tr><tr><td>4</td><td>3960</td><td>3608</td><td>80</td><td>6.970212</td></tr><tr><td>5</td><td>7790</td><td>7510</td><td>100</td><td>7.463765</td></tr></tbody></table><h2>Tetrahedral network experiment</h2><p>Bolza surface, K4 with identity labels on edges 01, 02, 03 and fundamental generators on 12, 13, 23. All 512 triples tested numerically at length cutoff 12; 48 accepted with residual below 10⁻⁶ and minimum edge above 10⁻⁵. All accepted lengths round to 7.734753. The triangle-cycle bound pruned none at this cutoff. This is not a learned GCTS benchmark or a classification.</p><p>Representative generator indices (zero-based): (0,1,2). Lifted disk vertices: (-0.0382285934,0.0382284868), (0.5296673507,0.2074664126), (-0.1858593576,0.1858592589), (-0.2074664509,-0.5296673566). Edge lengths in order 01,02,03,12,13,23: 1.3404869172, 0.4300915107, 1.3404867074, 1.7610573884, 1.1015724970, 1.7610577107. Balance residual 9.30×10⁻⁸.</p><h2>Metric graph identification</h2><p>Recomputed all 512 K4 candidates. Canonicalize edge lengths rounded to 5 decimal places under all 24 vertex permutations, in edge order 01,02,03,12,13,23. Results: {"110157,134049,176106,134049,176106,43009":48} (integer lengths scaled by 100000). This identifies numerical intrinsic metric graphs, not surface embeddings or exact equality.</p><h2>Method and research notes</h2><p>GCTS uses max(ℓ(A),ℓ(B),ℓ(A⁻¹B),(ℓ(A)+ℓ(B)+ℓ(A⁻¹B))/2) as a lower bound on total length. Compare with Naive at identical depth and cutoff. The mathematical bound is rigorous; floating-point implementation is exploratory, not interval-certified. The search currently prunes completed marked pairs before optimization, not arbitrary word prefixes.</p><p>Optimize the sum of three hyperbolic distances in the Poincaré disk using the hyperbolic metric gradient. Reject collapsed edges and residuals above 10⁻⁶. The plot shows the universal cover, not a folded fundamental polygon. Negative curvature makes a noncollapsed trivalent stationary realization isolated in its marked class.</p><p>Reference: <a href="https://arxiv.org/abs/2304.10274">Erlandsson and Souto, Counting geodesics of given commutator length</a>. Arithmetic multiplicities, graph zeta functions and MZV connections remain open research directions here.</p><script>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geodesic net atlas</title><style>body{font:16px system-ui;max-width:1100px;margin:35px auto;padding:0 18px;color:#182635;background:white}button,select{font:inherit;padding:7px}canvas{width:100%;max-width:540px;border:1px solid #ddd}table{border-collapse:collapse;width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}tr[data-i]{cursor:pointer}tr[data-i]:hover{background:#eef5ff}small{color:#526477}</style><h1>Geodesic net atlas</h1><p><a href="net-gallery.html">Exact spherical, flat and hyperbolic network gallery</a> · Switch between geometric models and graph views.</p><p>Numerical theta-net exploration in curvature −1. Three lifted geodesics join x to y, Ay and By. A stationary junction has zero sum of outgoing unit tangents.</p><label>Surface <select id="surface"><option>Bolza octagon</option><option>Thrice-punctured sphere Γ(2)</option><option>Modular orbifold</option><option>Regular genus 3</option><option>Regular genus 4</option><option>Regular genus 5</option></select></label> <label>Word depth <select id="depth"><option>1</option><option selected>2</option><option>3</option></select></label> <label>Search <select id="method"><option>GCTS: cycle bounds</option><option>Naive</option></select></label> <label>Length cutoff <input id="cutoff" type="number" min="0.1" step="0.5" value="8" style="width:70px"></label> <button id="run">Compute catalogue</button> <span id="status"></span><p id="bench"></p><p><small>Finite search with one generator and one bounded word, not exhaustive in length. Rows are marked pairs, not certified inequivalent nets; repeated lengths are not geometric multiplicities. Orbifold singularities and crossings are not classified.</small></p><canvas id="cv" width="540" height="540"></canvas><p id="detail"></p><table><thead><tr><th>Pair</th><th>Total length</th><th>Edge lengths</th><th>Balance residual</th></tr></thead><tbody id="rows"></tbody></table><h2>Visual gallery</h2><p>Representative marked configurations, ordered by length; click a thumbnail to inspect.</p><div id="gallery" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px"></div><h2>Recorded experiment: depth 2, length cutoff 8</h2><p>Computed using the atlas solver and cycle-bound filter. Counts are marked pairs, not inequivalent networks. No naive runtime comparison or interval certification yet.</p><table><thead><tr><th>Genus</th><th>Candidates</th><th>Pruned</th><th>Accepted</th><th>Distinct rounded lengths (6 decimals)</th></tr></thead><tbody><tr><td>2</td><td>476</td><td>120</td><td>160</td><td>5.164238, 5.820931, 5.982548, 6.728656, 7.816359</td></tr><tr><td>3</td><td>1650</td><td>1188</td><td>228</td><td>6.290648, 7.342372, 7.482514, 7.826028</td></tr><tr><td>4</td><td>3960</td><td>3608</td><td>80</td><td>6.970212</td></tr><tr><td>5</td><td>7790</td><td>7510</td><td>100</td><td>7.463765</td></tr></tbody></table><h2>Tetrahedral network experiment</h2><p>Bolza surface, K4 with identity labels on edges 01, 02, 03 and fundamental generators on 12, 13, 23. All 512 triples tested numerically at length cutoff 12; 48 accepted with residual below 10⁻⁶ and minimum edge above 10⁻⁵. All accepted lengths round to 7.734753. The triangle-cycle bound pruned none at this cutoff. This is not a learned GCTS benchmark or a classification.</p><p>Representative generator indices (zero-based): (0,1,2). Lifted disk vertices: (-0.0382285934,0.0382284868), (0.5296673507,0.2074664126), (-0.1858593576,0.1858592589), (-0.2074664509,-0.5296673566). Edge lengths in order 01,02,03,12,13,23: 1.3404869172, 0.4300915107, 1.3404867074, 1.7610573884, 1.1015724970, 1.7610577107. Balance residual 9.30×10⁻⁸.</p><h2>Metric graph identification</h2><p>Recomputed all 512 K4 candidates. Canonicalize edge lengths rounded to 5 decimal places under all 24 vertex permutations, in edge order 01,02,03,12,13,23. Results: {"110157,134049,176106,134049,176106,43009":48} (integer lengths scaled by 100000). This identifies numerical intrinsic metric graphs, not surface embeddings or exact equality.</p><h2>Expanded graph dataset</h2><p>Deterministic sampled word labels of length one or two, gradient descent followed by finite-difference Newton refinement for near-balanced candidates. Numerical only; not exhaustive.</p><pre style="white-space:pre-wrap">[
+  {
+    "name": "prism",
+    "tree": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        5
+      ]
+    ],
+    "chords": [
+      [
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        4,
+        5
+      ]
+    ],
+    "N": 700,
+    "near": 2,
+    "hits": [
+      {
+        "words": [
+          [
+            0
+          ],
+          [
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            7,
+            2
+          ]
+        ],
+        "L": 13.519437901133001,
+        "ls": [
+          0.38979076079257435,
+          0.3540275139834588,
+          1.5943491267988057,
+          0.3295815604150567,
+          0.42790990334051054,
+          2.6791442968532246,
+          1.8485701698639552,
+          3.4357753245260865,
+          2.460289244559329
+        ],
+        "x": [
+          [
+            0.22465979645323664,
+            -0.13685632610632353
+          ],
+          [
+            0.3781416650501803,
+            -0.21122988986221108
+          ],
+          [
+            0.0918276627876862,
+            -0.23650590834483215
+          ],
+          [
+            0.2781350123224316,
+            0.5392306069971803
+          ],
+          [
+            0.3939846015434394,
+            -0.3377810241174178
+          ],
+          [
+            0.124137097489059,
+            -0.42106855676850596
+          ]
+        ],
+        "res": 1.2576744928597505e-11
+      },
+      {
+        "words": [
+          [
+            0
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "L": 13.693708927063067,
+        "ls": [
+          0.4391415037866869,
+          0.23706826298487504,
+          1.586612566036792,
+          1.2730673237337102,
+          0.10977530632583253,
+          2.8694364972351925,
+          0.896282189823063,
+          3.417898866742895,
+          2.8644264103940187
+        ],
+        "x": [
+          [
+            -0.22851073794255738,
+            -0.24153795671673434
+          ],
+          [
+            -0.0477325214040967,
+            -0.32094915460710355
+          ],
+          [
+            -0.2508658277254939,
+            -0.1365059364637665
+          ],
+          [
+            -0.5905141485913559,
+            -0.5597840733888106
+          ],
+          [
+            -0.04226019530345655,
+            -0.7475322844422548
+          ],
+          [
+            -0.21415118601422978,
+            -0.1009179297430374
+          ]
+        ],
+        "res": 1.5600036652545542e-11
+      }
+    ]
+  },
+  {
+    "name": "K33",
+    "tree": [
+      [
+        0,
+        3
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        0,
+        5
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    "chords": [
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        2,
+        5
+      ]
+    ],
+    "N": 700,
+    "near": 4,
+    "hits": [
+      {
+        "words": [
+          [
+            0
+          ],
+          [
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4
+          ]
+        ],
+        "L": 13.476529027762306,
+        "ls": [
+          0.12928289605112245,
+          0.5481777105339908,
+          0.5481777105337499,
+          0.5481777105336497,
+          0.5481777105341198,
+          2.3046462075150034,
+          2.3531503482534064,
+          4.1920925262921465,
+          2.3046462075151157
+        ],
+        "x": [
+          [
+            -0.1869696886271318,
+            -0.031181147289620806
+          ],
+          [
+            0.038752405734258484,
+            0.17575503565193268
+          ],
+          [
+            -0.403473131148332,
+            0.14808629398466464
+          ],
+          [
+            -0.1869696886270554,
+            0.03118114728924222
+          ],
+          [
+            -0.4034731311485642,
+            -0.1480862939845654
+          ],
+          [
+            0.0387524057345052,
+            -0.17575503565188572
+          ]
+        ],
+        "res": 2.818124008077068e-12
+      },
+      {
+        "words": [
+          [
+            0
+          ],
+          [
+            7
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            6
+          ]
+        ],
+        "L": 9.374198915812096,
+        "ls": [
+          0.964529483634504,
+          1.1956740046696503,
+          0.9645294836351965,
+          0.9645294836326368,
+          0.9645294836364202,
+          1.1956740046681715,
+          0.9645294836330688,
+          1.1956740046688972,
+          0.9645294836335518
+        ],
+        "x": [
+          [
+            -0.17882875510912125,
+            -0.07407329570830007
+          ],
+          [
+            0.5130998048964919,
+            -0.3521011530771978
+          ],
+          [
+            0.09430076211812237,
+            -0.6953704244746834
+          ],
+          [
+            0.15522267648302346,
+            -0.3747406907507778
+          ],
+          [
+            -0.6103125370446819,
+            -0.2527997301301419
+          ],
+          [
+            -0.15522267648242005,
+            0.37474069075200955
+          ]
+        ],
+        "res": 4.305623279073012e-12
+      },
+      {
+        "words": [
+          [
+            0
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            6
+          ]
+        ],
+        "L": 11.762693860770353,
+        "ls": [
+          0.4496619883312999,
+          1.8690602630187336,
+          0.41659584194963345,
+          0.25474162103996845,
+          0.9075884751474723,
+          1.1383401331030267,
+          3.3567418571670373,
+          1.6901535956499565,
+          1.6798100853632232
+        ],
+        "x": [
+          [
+            -0.0006172955404197908,
+            -0.0028275606970511774
+          ],
+          [
+            0.20805428863399475,
+            -0.21897741669939644
+          ],
+          [
+            -0.10906976342549336,
+            -0.5326044980126057
+          ],
+          [
+            0.09029498844508625,
+            -0.20426489623680566
+          ],
+          [
+            -0.729674366339685,
+            0.06823278181671784
+          ],
+          [
+            0.11927287682130061,
+            0.16401026408674432
+          ]
+        ],
+        "res": 4.829561736889479e-12
+      }
+    ]
+  },
+  {
+    "name": "cube",
+    "tree": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        2,
+        6
+      ],
+      [
+        3,
+        7
+      ]
+    ],
+    "chords": [
+      [
+        3,
+        0
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        6,
+        7
+      ],
+      [
+        7,
+        4
+      ]
+    ],
+    "N": 350,
+    "near": 0,
+    "hits": []
+  },
+  {
+    "name": "Mobius ladder",
+    "tree": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        6,
+        7
+      ]
+    ],
+    "chords": [
+      [
+        7,
+        0
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        2,
+        6
+      ],
+      [
+        3,
+        7
+      ]
+    ],
+    "N": 350,
+    "near": 1,
+    "hits": [
+      {
+        "words": [
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3,
+            3
+          ]
+        ],
+        "L": 16.57855539210732,
+        "ls": [
+          0.03437221600707749,
+          0.38721260425411275,
+          0.6360011561065222,
+          0.6268814634908216,
+          0.7710428084276238,
+          0.8091745978317975,
+          1.022539364228179,
+          3.003134658161187,
+          2.0849237134947183,
+          1.6813766212834662,
+          1.401439906195865,
+          4.120456282625948
+        ],
+        "x": [
+          [
+            0.11662030924094852,
+            0.23899430257040094
+          ],
+          [
+            0.11671946351512534,
+            0.2548976698799937
+          ],
+          [
+            -0.029188918580644298,
+            0.3514964295245731
+          ],
+          [
+            -0.2940867428093164,
+            0.2685922941386863
+          ],
+          [
+            -0.40820455529475924,
+            0.027584818680722014
+          ],
+          [
+            -0.2948990237101182,
+            -0.28153266132677046
+          ],
+          [
+            0.012091551017868237,
+            -0.43269614940522166
+          ],
+          [
+            0.4087681775014705,
+            -0.334953550984439
+          ]
+        ],
+        "res": 4.701565774186782e-13
+      }
+    ]
+  }
+]</pre><h2>Method and research notes</h2><p>GCTS uses max(ℓ(A),ℓ(B),ℓ(A⁻¹B),(ℓ(A)+ℓ(B)+ℓ(A⁻¹B))/2) as a lower bound on total length. Compare with Naive at identical depth and cutoff. The mathematical bound is rigorous; floating-point implementation is exploratory, not interval-certified. The search currently prunes completed marked pairs before optimization, not arbitrary word prefixes.</p><p>Optimize the sum of three hyperbolic distances in the Poincaré disk using the hyperbolic metric gradient. Reject collapsed edges and residuals above 10⁻⁶. The plot shows the universal cover, not a folded fundamental polygon. Negative curvature makes a noncollapsed trivalent stationary realization isolated in its marked class.</p><p>Reference: <a href="https://arxiv.org/abs/2304.10274">Erlandsson and Souto, Counting geodesics of given commutator length</a>. Arithmetic multiplicities, graph zeta functions and MZV connections remain open research directions here.</p><script>
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],con=a=>[a[0],-a[1]],norm=a=>Math.hypot(...a),scale=(a,s)=>a.map(x=>x*s),div=(a,b)=>scale(mul(a,con(b)),1/norm(b)**2),one=[1,0];
 const mob=(a,b,z)=>div(add(mul(a,z),b),add(mul(con(b),z),con(a))),inv=g=>[con(g[0]),scale(g[1],-1)],apply=(g,z)=>mob(...g,z),id=[one,[0,0]];
 function realMob(a,b,c,d){return [[(a+d)/2,(b-c)/2],[(a-d)/2,-(b+c)/2]]}
